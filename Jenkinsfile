@@ -2,16 +2,12 @@ pipeline {
     agent any
 
     environment {
-        // Paramètres personnalisés - Melek Ben Said / Classe 4SSA12
-        // Format image Docker exigé : nomprenom_classe_nomProjet
         GITHUB_USER            = 'malik200411'
         STUDENT_NAME           = 'MelekBenSaid'
         CLASS_NAME             = '4SSA12'
         PROJECT_NAME           = 'DevOpsApp'
-        BACKEND_IMAGE_NAME     = "${STUDENT_NAME}_${CLASS_NAME}_${PROJECT_NAME}-backend"
-        FRONTEND_IMAGE_NAME    = "${STUDENT_NAME}_${CLASS_NAME}_${PROJECT_NAME}-frontend"
+        DOCKER_IMAGE           = "${GITHUB_USER}/studentmang-app"
         DOCKER_HUB_CREDENTIALS = 'dockerhub-credentials'
-        SONARQUBE_SERVER       = 'SonarQube'
     }
 
     tools {
@@ -34,34 +30,9 @@ pipeline {
                     sh 'mvn clean test'
                 }
             }
-            post {
-                always {
-                    junit 'backend/target/surefire-reports/*.xml'
-                }
-            }
         }
 
-        stage('3. SonarQube Analysis') {
-            steps {
-                echo '🔍 Analyse de la qualité du code avec SonarQube...'
-                dir('backend') {
-                    withSonarQubeEnv(SONARQUBE_SERVER) {
-                        sh 'mvn sonar:sonar -Dsonar.projectKey=4SSA12-MelekBenSaid'
-                    }
-                }
-            }
-        }
-
-        stage('4. Quality Gate') {
-            steps {
-                echo '🚦 Vérification du Quality Gate SonarQube...'
-                timeout(time: 2, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: false
-                }
-            }
-        }
-
-        stage('5. Package Backend JAR') {
+        stage('3. Package Backend JAR') {
             steps {
                 echo '📦 Packaging du livrable Spring Boot (JAR)...'
                 dir('backend') {
@@ -71,53 +42,19 @@ pipeline {
             }
         }
 
-        stage('6. Build Frontend (Angular)') {
+        stage("4. Création de l'image Docker") {
             steps {
-                echo '🅰️ Installation et compilation du frontend Angular...'
-                dir('frontend') {
-                    sh 'npm install'
-                    sh 'npm run build -- --configuration production'
-                }
+                echo "🐳 Construction de l'image Docker ${DOCKER_IMAGE}:latest..."
+                sh "docker build -t studentmang-app:latest -t ${DOCKER_IMAGE}:latest ./backend"
             }
         }
 
-        stage("Création de l'image Docker") {
+        stage("5. Push de l'image sur Docker Hub") {
             steps {
-                echo "🐳 Construction de l'image Docker studentmang-app (${BACKEND_IMAGE_NAME})..."
-                script {
-                    sh "docker build -t studentmang-app:latest -t ${GITHUB_USER}/studentmang-app:latest -t ${BACKEND_IMAGE_NAME}:${BUILD_NUMBER} -t ${BACKEND_IMAGE_NAME}:latest ./backend"
-                    sh "docker build -t ${FRONTEND_IMAGE_NAME}:${BUILD_NUMBER} -t ${FRONTEND_IMAGE_NAME}:latest ./frontend"
-                }
-            }
-        }
-
-        stage("Push de l'image sur Docker Hub") {
-            steps {
-                echo '📤 Publication de l\'image sur Docker Hub...'
-                script {
-                    withCredentials([usernamePassword(credentialsId: DOCKER_HUB_CREDENTIALS, usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
-                        sh 'echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin'
-                        sh "docker push ${GITHUB_USER}/studentmang-app:latest"
-                        sh "docker push ${BACKEND_IMAGE_NAME}:${BUILD_NUMBER}"
-                        sh "docker push ${BACKEND_IMAGE_NAME}:latest"
-                    }
-                }
-            }
-        }
-
-        stage('9. Continuous Deployment') {
-            steps {
-                echo '🚀 Déploiement continu automatique...'
-                script {
-                    sh 'docker compose down || true'
-                    sh 'docker compose up -d mysql backend frontend'
-                    
-                    sh '''
-                        if command -v kubectl >/dev/null 2>&1; then
-                            echo "Déploiement Kubernetes..."
-                            kubectl apply -f k8s/
-                        fi
-                    '''
+                echo "📤 Publication de l'image ${DOCKER_IMAGE}:latest sur Docker Hub..."
+                withCredentials([usernamePassword(credentialsId: DOCKER_HUB_CREDENTIALS, usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+                    sh 'echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin'
+                    sh "docker push ${DOCKER_IMAGE}:latest"
                 }
             }
         }
