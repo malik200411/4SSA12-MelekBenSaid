@@ -81,28 +81,25 @@ pipeline {
             }
         }
 
-        stage('7. Build Docker Images') {
+        stage("Création de l'image Docker") {
             steps {
-                echo "🐳 Construction des images Docker (${BACKEND_IMAGE_NAME} & ${FRONTEND_IMAGE_NAME})..."
+                echo "🐳 Construction de l'image Docker studentmang-app (${BACKEND_IMAGE_NAME})..."
                 script {
-                    sh "docker build -t ${BACKEND_IMAGE_NAME}:${BUILD_NUMBER} -t ${BACKEND_IMAGE_NAME}:latest ./backend"
+                    sh "docker build -t studentmang-app:latest -t ${GITHUB_USER}/studentmang-app:latest -t ${BACKEND_IMAGE_NAME}:${BUILD_NUMBER} -t ${BACKEND_IMAGE_NAME}:latest ./backend"
                     sh "docker build -t ${FRONTEND_IMAGE_NAME}:${BUILD_NUMBER} -t ${FRONTEND_IMAGE_NAME}:latest ./frontend"
                 }
             }
         }
 
-        stage('8. Push to Docker Hub') {
+        stage("Push de l'image sur Docker Hub") {
             steps {
-                echo '📤 Envoi des images vers Docker Hub...'
+                echo '📤 Publication de l\'image sur Docker Hub...'
                 script {
-                    catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
-                        withCredentials([usernamePassword(credentialsId: DOCKER_HUB_CREDENTIALS, usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
-                            sh 'echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin'
-                            sh "docker push ${BACKEND_IMAGE_NAME}:${BUILD_NUMBER}"
-                            sh "docker push ${BACKEND_IMAGE_NAME}:latest"
-                            sh "docker push ${FRONTEND_IMAGE_NAME}:${BUILD_NUMBER}"
-                            sh "docker push ${FRONTEND_IMAGE_NAME}:latest"
-                        }
+                    withCredentials([usernamePassword(credentialsId: DOCKER_HUB_CREDENTIALS, usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+                        sh 'echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin'
+                        sh "docker push ${GITHUB_USER}/studentmang-app:latest"
+                        sh "docker push ${BACKEND_IMAGE_NAME}:${BUILD_NUMBER}"
+                        sh "docker push ${BACKEND_IMAGE_NAME}:latest"
                     }
                 }
             }
