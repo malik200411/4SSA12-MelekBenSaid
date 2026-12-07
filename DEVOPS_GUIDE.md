@@ -14,8 +14,7 @@
 - **Qualité du code** : SonarQube avec JaCoCo
 - **Intégration & Déploiement Continus (CI/CD)** : Jenkins (`Jenkinsfile` déclaratif)
 - **Conteneurisation** : Dockerfile multi-stage (Spring & Angular) + Docker Compose
-  - Images respectant le format : `MelekBenSaid_4SSA12_DevOpsApp-backend` et `MelekBenSaid_4SSA12_DevOpsApp-frontend`
-- **Orchestration** : Kubernetes / Minikube (Manifests dans `k8s/`)
+  - Images respectant le format : `melekbensaid_4ssa12_devopsapp-backend` et `melekbensaid_4ssa12_devopsapp-frontend`
 - **Supervision & Monitoring** : Prometheus (Collecte métriques Actuator) + Grafana (Dashboard)
 
 ---
@@ -90,7 +89,6 @@ Le pipeline déclaratif complet est écrit dans le fichier `Jenkinsfile`.
 7. **Build Docker Images** : Construit les images Docker au format exigé :
    `MelekBenSaid_4SSA12_DevOpsApp-backend` et `MelekBenSaid_4SSA12_DevOpsApp-frontend`.
 8. **Push to Docker Hub** : Pousse les images vers le registre Docker Hub.
-9. **Continuous Deployment** : Déploie l'application automatiquement sur Docker / Kubernetes.
 
 ---
 
@@ -125,23 +123,3 @@ docker compose up -d --build
 3. **Grafana** (`http://localhost:3000`) :
    - Data Source Prometheus pré-configurée automatiquement !
    - Dashboard JVM Micrometer prêt à l'emploi (ID 4701).
-
----
-
-## ☸️ 7. Orchestration avec Kubernetes / Minikube (Amélioration)
-
-Tous les manifests Kubernetes sont prêts dans le dossier `k8s/` :
-```bash
-# Démarrer Minikube
-minikube start
-
-# Déployer l'ensemble des PODs (MySQL, Backend, Frontend, Monitoring)
-kubectl apply -f k8s/
-
-# Vérifier les PODs et Services
-kubectl get pods
-kubectl get services
-
-# Ouvrir l'application dans le navigateur
-minikube service frontend
-```

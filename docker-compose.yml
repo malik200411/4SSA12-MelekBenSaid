@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # 1. Base de données MySQL
   mysql:
@@ -26,7 +24,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: ${DOCKER_IMAGE_BACKEND:-MelekBenSaid_4SSA12_DevOpsApp-backend:latest}
+    image: ${DOCKER_IMAGE_BACKEND:-melekbensaid_4ssa12_devopsapp-backend:latest}
     container_name: spring-backend
     restart: always
     environment:
@@ -46,7 +44,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: ${DOCKER_IMAGE_FRONTEND:-MelekBenSaid_4SSA12_DevOpsApp-frontend:latest}
+    image: ${DOCKER_IMAGE_FRONTEND:-melekbensaid_4ssa12_devopsapp-frontend:latest}
     container_name: angular-frontend
     restart: always
     ports:
